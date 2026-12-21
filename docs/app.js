@@ -1089,9 +1089,10 @@
     }
   });
 
-  $('btnSolo').addEventListener('click', () => startLocalGame());
+  $('btnSolo').addEventListener('click', () => { enterFullscreenLandscape(); startLocalGame(); });
 
   $('btnEnterRoom').addEventListener('click', () => {
+    enterFullscreenLandscape();
     saveName();
     let code = String($('entryRoom').value || '').replace(/[^0-9A-Za-z]/g, '').slice(0, 6);
     if (!code) {
@@ -1112,7 +1113,7 @@
   $('roomActions').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-room-act]');
     if (!btn) return;
-    if (btn.dataset.roomAct === 'start') startHostGame(true);
+    if (btn.dataset.roomAct === 'start') { enterFullscreenLandscape(); startHostGame(true); }
     else if (btn.dataset.roomAct === 'copy') {
       if (navigator.clipboard) navigator.clipboard.writeText(roomCode).then(() => toast('房间号已复制：' + roomCode)).catch(() => toast('房间号：' + roomCode));
       else toast('房间号：' + roomCode);
@@ -1120,6 +1121,62 @@
   });
   $('btnLeaveRoom').addEventListener('click', () => leaveRoom());
 
+  // ---------- 全屏 / 横屏 ----------
+  let userExitedFs = false;
+  let autoFsTried = false;
+  function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function updateFullscreenBtn() {
+    const b = $('btnFullscreen');
+    if (b) b.textContent = isFullscreen() ? '退出全屏' : '全屏';
+  }
+  async function lockLandscape() {
+    try {
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+    } catch (e) { /* 桌面/不支持横屏锁的浏览器忽略 */ }
+  }
+  function enterFullscreenLandscape() {
+    if (isFullscreen()) { lockLandscape(); updateFullscreenBtn(); return; }
+    const el = document.documentElement;
+    try {
+      let p = null;
+      if (el.requestFullscreen) p = el.requestFullscreen({ navigationUI: 'hide' });
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      if (p && p.then) {
+        p.then(() => { lockLandscape(); updateFullscreenBtn(); if (game) layoutHand(); }).catch(() => { updateFullscreenBtn(); });
+      } else {
+        setTimeout(() => { lockLandscape(); updateFullscreenBtn(); if (game) layoutHand(); }, 200);
+      }
+    } catch (e) { updateFullscreenBtn(); }
+  }
+  function exitFullscreenMode() {
+    userExitedFs = true;
+    try {
+      const p = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen && document.webkitExitFullscreen());
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+    setTimeout(updateFullscreenBtn, 120);
+  }
+  function toggleFullscreen() {
+    if (isFullscreen()) exitFullscreenMode();
+    else { userExitedFs = false; enterFullscreenLandscape(); }
+  }
+  document.addEventListener('fullscreenchange', () => {
+    updateFullscreenBtn();
+    if (isFullscreen()) lockLandscape();
+    if (game) layoutHand();
+  });
+  document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
+  // 首次触摸/点击自动尝试进入全屏（需用户手势，浏览器才允许）
+  document.addEventListener('pointerdown', () => {
+    if (!autoFsTried && !isFullscreen() && !userExitedFs) {
+      autoFsTried = true;
+      enterFullscreenLandscape();
+    }
+  }, { capture: true, passive: true });
+  $('btnFullscreen').addEventListener('click', toggleFullscreen);
+  $('btnRotateFs').addEventListener('click', () => { userExitedFs = false; enterFullscreenLandscape(); });
+  updateFullscreenBtn();
+  // 普通窗口尺寸变化时重算手牌堆叠
   window.addEventListener('resize', () => { if (game) layoutHand(); });
 
   // ---------- 启动 ----------
@@ -1142,6 +1199,8 @@
     get pid() { return myPid; },
     get net() { return roomNet; },
     get seats() { return seatNames.slice(); },
+    get fullscreen() { return isFullscreen(); },
+    toggleFullscreen, enterFullscreenLandscape,
     Bot, E, B, D, C,
     forceRender: renderAll
   };

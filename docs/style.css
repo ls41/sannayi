@@ -214,6 +214,7 @@ button { font: inherit; cursor: pointer; border: none; }
 .card.selected {
   transform: translateY(-20px);
   z-index: 50;
+  pointer-events: none;
   box-shadow: 0 0 0 2px #ffd166, 0 7px 14px rgba(0,0,0,.5);
 }
 .card.disabled { opacity: .28; filter: grayscale(.55); }
@@ -257,6 +258,7 @@ button { font: inherit; cursor: pointer; border: none; }
 .stepper .bid-val { min-width: 40px; text-align: center; font-size: 17px; font-weight: 800; color: #ffe29a; }
 .bid-info { text-align: center; font-size: 11px; color: #f0e2ba; line-height: 1.35; }
 .bid-info b { color: #ffd66d; }
+.bid-note { display: block; }
 
 .suit-row { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
 .suit-btn { padding: 9px 10px; min-width: 62px; font-size: 13px; }
@@ -361,4 +363,167 @@ button { font: inherit; cursor: pointer; border: none; }
   .center-zone { left: 50px; right: 50px; }
   .top-actions { gap: 3px; }
   .ghost-btn, .room-chip { padding: 4px 7px; font-size: 10.5px; }
+}
+
+
+/* 竖屏提示层 */
+#rotateOverlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  align-items: center; justify-content: center;
+  background: radial-gradient(120% 80% at 50% 20%, #113b2d 0%, #06140f 70%);
+  padding: 24px; text-align: center;
+}
+.rotate-card { max-width: 300px; }
+.rotate-icon { font-size: 54px; line-height: 1; margin-bottom: 12px; animation: rotHint 1.8s ease-in-out infinite; }
+@keyframes rotHint { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }
+.rotate-title { font-size: 22px; font-weight: 900; color: #ffe7a4; margin-bottom: 6px; }
+.rotate-sub { font-size: 12px; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
+#btnRotateFs {
+  border-radius: 14px; padding: 11px 24px; font-size: 14px; font-weight: 800;
+  background: linear-gradient(180deg,#ecc966,#c99c31); color:#211807; border:1px solid #f6dc8d;
+  box-shadow: 0 3px 0 #8b6a1b;
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #rotateOverlay { display: flex; }
+}
+
+/* ===== 横屏布局（手机横屏 / 桌面） ===== */
+@media (orientation: landscape) {
+  :root { --card-w: 44px; --card-h: 74px; }
+  #app {
+    max-width: none;
+    height: 100vh; height: 100dvh;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .topbar { height: 30px; padding: 0 12px; }
+  .brand { font-size: 15px; }
+  .brand-sub { font-size: 9.5px; }
+  .top-actions { gap: 5px; }
+  .ghost-btn, .room-chip { padding: 3px 9px; font-size: 10.5px; }
+  .hand-no { font-size: 10px; }
+
+  .table { padding: 0 7px 2px; }
+  .table-felt { border-radius: 16px; }
+  .captured-row { top: 4px; height: 15px; gap: 2px; }
+  .cap-token { font-size: 9.5px; }
+
+  .seat { width: 60px; min-height: 22px; padding: 2px 4px; font-size: 10px; border-radius: 8px; }
+  .seat-2 { top: 22px; }
+  .seat-1, .seat-3 { top: 50%; }
+  .seat-name { font-size: 10.5px; }
+  .seat-dealer { width: 15px; height: 15px; line-height: 13px; font-size: 9px; right: -4px; top: -5px; }
+  .seat .lack-badge { font-size: 8.5px; padding: 0 3px; top: -5px; left: -3px; }
+
+  .center-zone { top: 50px; left: 70px; right: 70px; bottom: 4px; }
+  .trick-play.pos-2 { top: 0; }
+  .trick-play.pos-0 { bottom: 0; }
+  .trick-play.pos-1 { left: 2%; top: 48%; }
+  .trick-play.pos-3 { right: 2%; top: 48%; }
+  .trick-play .play-label { top: -10px; font-size: 8px; }
+  .center-info { top: 45%; font-size: 10.5px; }
+  .event-line { top: 61%; font-size: 9px; }
+  .mini-cards .card { width: 30px; height: 43px; margin-left: -14px; border-radius: 4px; }
+  .mini-cards .card .corner { left: 2px; top: 2px; width: 10px; }
+  .mini-cards .card .corner .rank { font-size: 9px; }
+  .mini-cards .card .corner .rank.ten { font-size: 7.5px; }
+  .mini-cards .card .corner .suit { font-size: 9px; }
+  .mini-cards .card .center-suit { font-size: 16px; right: 2px; bottom: 1px; }
+  .mini-cards .card.joker .corner .rank,
+  .mini-cards .card.joker .corner .suit { font-size: 8px; }
+
+  .player-zone { padding: 0 6px calc(2px + env(safe-area-inset-bottom)); }
+  .player-head { min-height: 18px; padding: 0 4px; font-size: 11px; }
+  .player-id #myName { max-width: 140px; }
+  .meta-chip { font-size: 9px; padding: 2px 5px; }
+  .role-badge { font-size: 9px; padding: 0 5px; }
+  .hand-wrap { height: 84px; padding: 0 2px; }
+  .hand { padding-top: 12px; }
+  .card { border-radius: 5px; }
+  .card .corner { left: 2px; top: 2px; width: 14px; }
+  .card .corner .rank { font-size: 11px; }
+  .card .corner .rank.ten { font-size: 9px; letter-spacing: -.8px; }
+  .card .corner .suit { font-size: 11px; }
+  .card .center-suit { font-size: 22px; right: 3px; bottom: 2px; }
+  .card.selected { transform: translateY(-13px); }
+
+  .control-panel {
+    min-height: 46px; height: 46px; padding: 0 4px;
+    flex-direction: row; align-items: center; justify-content: center; gap: 8px;
+    overflow: hidden;
+  }
+  .control-panel > * { flex-shrink: 0; }
+  .control-panel .wait-line { padding: 0; font-size: 12px; white-space: nowrap; }
+  .control-panel .bid-info {
+    flex: 0 1 auto; min-width: 0; max-width: 420px;
+    text-align: left; font-size: 10.5px; line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .control-panel .bid-note { display: inline; }
+  .control-panel .bid-note::before { content: ' · '; }
+  .control-panel .bid-row { flex-wrap: nowrap; gap: 5px; }
+  .control-panel .bid-row button { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+  .control-panel .stepper { padding: 2px; gap: 3px; border-radius: 10px; }
+  .control-panel .stepper button { width: 27px; height: 27px; font-size: 16px; border-radius: 8px; }
+  .control-panel .stepper .bid-val { min-width: 32px; font-size: 15px; }
+  .control-panel .trump-title { font-size: 11px; white-space: nowrap; }
+  .control-panel .suit-row { flex-wrap: nowrap; gap: 4px; }
+  .control-panel .suit-btn { min-width: 46px; padding: 5px 7px; font-size: 11px; border-radius: 10px; }
+  .control-panel .suit-btn .sub { display: none; }
+  .control-panel .select-line { font-size: 11.5px; min-height: 0; white-space: nowrap; }
+  .control-panel .hint-line {
+    flex: 0 1 auto; min-width: 0; max-width: 310px;
+    font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-align: left;
+  }
+  .control-panel .btn-row { gap: 5px; }
+  .control-panel .btn-row button { padding: 6px 11px; font-size: 12px; border-radius: 10px; }
+
+  .toast { bottom: 96px; }
+  .modal { padding: 6px; }
+  .modal-card { max-height: 94%; padding: 12px 14px; border-radius: 14px; }
+  .entry-card { max-width: 540px; padding: 10px 18px 10px; }
+  .entry-title { font-size: 22px; }
+  .entry-sub { margin: 2px 0 6px; }
+  .entry-field { margin: 4px 0; display: flex; align-items: center; gap: 8px; }
+  .entry-field label { width: 96px; margin: 0; flex: 0 0 auto; }
+  .entry-field input { height: 32px; font-size: 13px; flex: 1; }
+  .entry-actions { margin-top: 8px; }
+  .entry-actions button { height: 34px; font-size: 13px; }
+  .entry-status { margin-top: 5px; min-height: 0; font-size: 10px; }
+  .rules-card { max-width: 780px; }
+  .rules-body { column-count: 2; column-gap: 22px; }
+  .rules-body p { font-size: 11px; line-height: 1.45; margin: 5px 0; break-inside: avoid; }
+  .rules-card h2 { font-size: 16px; margin-bottom: 6px; }
+  .room-card { max-width: 480px; }
+  .room-title { font-size: 18px; margin-bottom: 6px; }
+  .room-seat { padding: 5px 9px; font-size: 12px; }
+  .room-seat-list { gap: 4px; margin: 4px 0; }
+  .room-status { margin: 5px 0; }
+  .room-leave { margin-top: 6px; }
+  .result-card { max-width: 500px; }
+  .result-title { font-size: 20px; }
+  .result-rows { font-size: 11.5px; line-height: 1.6; margin: 4px 0 6px; }
+  .result-card .mini-cards { margin-bottom: 6px; }
+  .result-actions { margin-top: 6px; }
+  .result-actions button { padding: 8px 24px; font-size: 14px; }
+}
+
+@media (orientation: landscape) and (max-width: 760px) {
+  .control-panel .hint-line { display: none; }
+  .control-panel .bid-info { max-width: 270px; }
+  .control-panel .select-line { font-size: 11px; }
+  .control-panel .btn-row button { padding: 6px 9px; }
+  .control-panel .suit-btn { min-width: 42px; padding: 5px 5px; font-size: 10.5px; }
+  .center-zone { left: 62px; right: 62px; }
+  .seat { width: 54px; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  :root { --card-w: 40px; --card-h: 68px; }
+  .topbar { height: 27px; }
+  .hand-wrap { height: 78px; }
+  .hand { padding-top: 10px; }
+  .control-panel { height: 42px; min-height: 42px; }
+  .center-zone { top: 46px; }
+  .seat-2 { top: 20px; }
 }

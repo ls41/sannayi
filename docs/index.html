@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0a241c">
 <title>三拿一 · 两副牌 3打1</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="app">
@@ -16,6 +16,7 @@
       <button id="btnRoom" class="room-chip" style="display:none">房间</button>
       <button id="btnRules" class="ghost-btn">规则</button>
       <button id="btnNew" class="ghost-btn">新局</button>
+      <button id="btnFullscreen" class="ghost-btn">全屏</button>
     </div>
   </header>
 
@@ -116,6 +117,16 @@
   </div>
 
   <div id="toast" class="toast"></div>
+
+  <!-- 竖屏提示：请横屏使用 -->
+  <div id="rotateOverlay">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱</div>
+      <div class="rotate-title">请横屏使用</div>
+      <div class="rotate-sub">三拿一手牌较多，横屏 + 全屏体验更好</div>
+      <button id="btnRotateFs" class="primary">进入全屏横屏</button>
+    </div>
+  </div>
 </div>
 
 <script src="mqtt.min.js"></script>
@@ -126,6 +137,6 @@
 <script src="js/engine.js"></script>
 <script src="js/bot.js"></script>
 <script src="net.js?v=1"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
