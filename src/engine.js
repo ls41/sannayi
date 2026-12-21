@@ -526,6 +526,7 @@
         tricksPlayed: 0,
         farmerScore: 0,
         farmerPointCards: [],
+        playedCards: [],
         koudi: null,
         result: null,
         events: [],
@@ -745,6 +746,8 @@
       }
       const set = new Set(cardIds);
       s.hands[player] = hand.filter(c => !set.has(c.id));
+      if (!Array.isArray(s.playedCards)) s.playedCards = [];
+      s.playedCards.push(...cards);
       s.trick.plays.push({ player, cards, type: vr.playType, label: vr.label, msg, tone });
       this.event(this.playerName(player) + ' ' + msg + '（' + vr.label + '）：' + cards.map(D.cardLabel).join(' '));
       if (s.trick.plays.length === 4) {
