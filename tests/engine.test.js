@@ -212,10 +212,15 @@ function playOneHand(seed) {
     }
     if (s.phase === 'trump') {
       const p = s.dealer;
-      const tt = Bot.chooseTrumpAndBury(game, p, rng);
-      let res = game.chooseTrump(p, tt.trumpSuit);
+      assert.strictEqual(s.hands[p].length, 25, '定主前庄家不应拿到/看到底牌');
+      assert.strictEqual(s.bottom.length, 8, '定主前底牌应仍为 8 张');
+      const suit = Bot.chooseTrump(game, p, rng);
+      let res = game.chooseTrump(p, suit);
       assert.strictEqual(res.ok, true, '定主失败: ' + JSON.stringify(res));
-      res = game.bury(p, tt.buryIds);
+      assert.strictEqual(s.hands[p].length, 33, '定主后才拿 8 张底牌：33 张');
+      assert.strictEqual(s.bottom.length, 0, '底牌已交给庄家');
+      const buryIds = Bot.chooseBury(game, p, rng);
+      res = game.bury(p, buryIds);
       assert.strictEqual(res.ok, true, '埋底失败: ' + JSON.stringify(res));
       assert.strictEqual(s.hands[p].length, 25);
       assert.strictEqual(s.bottom.length, 8);

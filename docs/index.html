@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0a241c">
 <title>三拿一 · 两副牌 3打1</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div id="app">
@@ -101,7 +101,7 @@
         <p><b>机动主</b>：大小王 + 黑桃A + 所有 2，共 14 张；有主/无主都算主牌。</p>
         <p><b>有主牌力</b>：中心5（主花色 5） &gt; 大王 &gt; 小王 &gt; 黑桃A（参谋） &gt; 正2（主花色 2） &gt; 副2（其他三门 2，等大） &gt; 主花色普通牌 &gt; 副牌。</p>
         <p><b>无主</b>：没有中心5（5 变普通牌），只有机动主算主牌：大王 &gt; 小王 &gt; 黑桃A &gt; 所有 2（等大）。</p>
-        <p><b>流程</b>：叫分定庄 → 庄家拿 8 张底牌（33 张）→ 定主花色或无主 → 埋 8 张 → 庄家首攻。</p>
+        <p><b>流程</b>：叫分定庄 → 庄家先定主花色或无主（此时未见底牌）→ 定主后才拿 8 张底牌（33 张）查看 → 埋 8 张 → 庄家首攻。</p>
         <p><b>拖拉机</b>：本局牌力顺序中相邻的对子即可连，主牌可跨花色/跨特殊对子（中心5对+大王对、正2对+副2对等）；副牌同花色内自然剩余点数相邻。特殊对子同槽不能重复。</p>
         <p><b>跟牌</b>：同张数；有首出花色必须跟；不够全出后补齐；有对子必须跟对子，有同长度拖拉机必须跟拖拉机；甩牌按 拖拉机→对子→单张 尽量匹配。缺门可用主牌按相同结构毙牌。不能出的牌会变灰且不可选。</p>
         <p><b>抓分</b>：5=5 分、10=10 分、K=10 分，共 200 分；闲家赢圈才计分。顶部一行显示闲家已吃到的分牌。</p>
@@ -130,13 +130,13 @@
 </div>
 
 <script src="mqtt.min.js"></script>
-<script src="js/constants.js?v=8"></script>
-<script src="js/deck.js?v=8"></script>
-<script src="js/patterns.js?v=8"></script>
-<script src="js/bidding.js?v=8"></script>
-<script src="js/engine.js?v=8"></script>
-<script src="js/bot.js?v=8"></script>
-<script src="net.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="js/constants.js?v=9"></script>
+<script src="js/deck.js?v=9"></script>
+<script src="js/patterns.js?v=9"></script>
+<script src="js/bidding.js?v=9"></script>
+<script src="js/engine.js?v=9"></script>
+<script src="js/bot.js?v=9"></script>
+<script src="net.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

@@ -399,7 +399,7 @@
         `<span class="suit-big suit-glyph suit-${su}">${C.SUIT_NAMES[su]}</span>${({ S: '黑桃', H: '红桃', D: '方块', C: '梅花' })[su]}<span class="sub">中心5 ${C.SUIT_NAMES[su]}5</span></button>`
       ).join('');
       controlPanel.innerHTML =
-        `<div class="bid-info">你是庄家（叫 <b>${s.call}</b> 分），已拿 8 张底牌（共 33 张），请选择主牌花色</div>` +
+        `<div class="bid-info">你是庄家（叫 <b>${s.call}</b> 分）：请先选主牌花色；定主后才拿 8 张底牌（共 33 张）并埋底</div>` +
         `<div class="suit-row">${suitBtns}<button class="suit-btn" data-act="trump" data-trump="null">无主<span class="sub">只有机动主</span></button></div>`;
       return;
     }
@@ -517,13 +517,14 @@
       if (isBotSeat(p)) {
         botTimer = setTimeout(() => {
           if (!game || game.state !== s || s.phase !== 'trump' || s.dealer !== p) return;
-          const tt = Bot.chooseTrumpAndBury(game, p, Math.random);
-          const r = game.chooseTrump(p, tt.trumpSuit);
+          const trumpSuit = Bot.chooseTrump(game, p, Math.random);
+          const r = game.chooseTrump(p, trumpSuit);
           if (!r.ok) console.error(r);
           prepareHumanTurn(); renderAll(); publishStateToClients();
           botTimer = setTimeout(() => {
             if (!game || game.state !== s || s.phase !== 'bury' || s.dealer !== p) return;
-            const r2 = game.bury(p, tt.buryIds);
+            const buryIds = Bot.chooseBury(game, p, Math.random);
+            const r2 = game.bury(p, buryIds);
             if (!r2.ok) console.error(r2);
             afterStateChange();
           }, 500 * DELAY);

@@ -588,12 +588,10 @@
         }
         s.dealer = s.bid.highPlayer;
         s.call = s.bid.currentHigh;
-        // 庄家拿底牌
-        s.hands[s.dealer] = s.hands[s.dealer].concat(s.bottom);
-        s.bottom = [];
+        // 先定主，定主之后才拿/看 8 张底牌
         s.phase = 'trump';
         s.bid.turn = null;
-        this.event(this.playerName(s.dealer) + ' 以 ' + s.call + ' 分成为庄家，请定主');
+        this.event(this.playerName(s.dealer) + ' 以 ' + s.call + ' 分成为庄家，请先定主（定主后才可看底牌）');
         return { ok: true, dealer: s.dealer };
       }
       // 继续逆时针轮转：所有人（包括此前不叫的）在别人加价后仍有叫分机会
@@ -606,9 +604,15 @@
       if (s.phase !== 'trump') return { ok: false, reason: '当前不在定主阶段' };
       if (player !== s.dealer) return { ok: false, reason: '只有庄家可以定主' };
       if (suit !== null && !C.SUITS.includes(suit)) return { ok: false, reason: '主花色不合法' };
+      if (!Array.isArray(s.bottom) || s.bottom.length !== R.BOTTOM_SIZE) {
+        return { ok: false, reason: '底牌数量异常' };
+      }
       s.trumpSuit = suit;
+      // 定主之后才把 8 张底牌发给庄家查看
+      s.hands[player] = s.hands[player].concat(s.bottom);
+      s.bottom = [];
       s.phase = 'bury';
-      this.event('庄家定主：' + (suit === null ? '无主' : '主牌 ' + C.SUIT_NAMES[suit]));
+      this.event('庄家定主：' + (suit === null ? '无主' : '主牌 ' + C.SUIT_NAMES[suit]) + '，拿到底牌 8 张');
       return { ok: true };
     }
 

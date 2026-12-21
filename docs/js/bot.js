@@ -155,21 +155,31 @@
     return scored.slice(0, R.BOTTOM_SIZE).map(x => x.c);
   }
 
-  /** 庄家：选主（含无主）+ 埋底 8 张 */
-  function chooseTrumpAndBury(game, player, rng = Math.random) {
-    const hand = game.state.hands[player];
+  /** 庄家定主：此时手牌 25 张，看不到底牌；只按手牌强度选主（含无主） */
+  function chooseTrump(game, player, rng = Math.random) {
+    const s = game.state;
+    const hand = s.hands[player];
     let best = null;
-    const options = C.SUITS.concat([null]);
-    for (const su of options) {
-      const bury = pickBury(hand, su);
-      const ids = new Set(bury.map(c => c.id));
-      const remain = hand.filter(c => !ids.has(c.id));
-      const ev = evaluateHand(remain, su);
-      const keptPoints = remain.reduce((a, c) => a + D.cardPoints(c), 0);
-      let score = ev.score + keptPoints * 0.12 + (su === null ? 0 : 0.6) + rng() * 0.35;
-      if (!best || score > best.score) best = { score, trumpSuit: su, buryIds: bury.map(c => c.id) };
+    for (const su of C.SUITS.concat([null])) {
+      const ev = evaluateHand(hand, su);
+      let score = ev.score + rng() * 0.35;
+      if (su === null) score += 0.0; // 无主已含在 evaluateHand 的 -1.5 保守修正
+      if (!best || score > best.score) best = { score, trumpSuit: su };
     }
-    return { trumpSuit: best.trumpSuit, buryIds: best.buryIds };
+    return best.trumpSuit;
+  }
+
+  /** 庄家埋底：必须已定主（拿到底牌后 33 张手牌），选 8 张埋掉 */
+  function chooseBury(game, player, rng = Math.random) {
+    const s = game.state;
+    const hand = s.hands[player];
+    const bury = pickBury(hand, s.trumpSuit);
+    return bury.map(c => c.id);
+  }
+
+  // 兼容旧名称：返回选好的主牌（不再同时返回 buryIds，埋底须在拿了底牌后调用 chooseBury）
+  function chooseTrumpAndBury(game, player, rng = Math.random) {
+    return { trumpSuit: chooseTrump(game, player, rng), buryIds: null };
   }
 
   // ---------- 叫分 ----------
@@ -478,7 +488,7 @@
   }
 
   return {
-    botBid, chooseTrumpAndBury, botPlay, chooseLead, chooseFollow,
+    botBid, chooseTrump, chooseBury, chooseTrumpAndBury, botPlay, chooseLead, chooseFollow,
     // 供离线评估/测试使用
     evaluateHand, evaluateBestDealStrength, pickBury, unseenHigherCount, unseenTrumps
   };
