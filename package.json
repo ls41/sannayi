@@ -1,10 +1,10 @@
 {
   "name": "sannayi",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "三拿一：两副牌 3v1 升级系扑克（叫分定庄 / 中心5体系）",
   "private": true,
   "scripts": {
-    "test": "node tests/deck.test.js && node tests/bidding.test.js"
+    "test": "node tests/deck.test.js && node tests/bidding.test.js && node tests/patterns.test.js"
   },
   "license": "UNLICENSED"
 }
