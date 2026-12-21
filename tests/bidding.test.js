@@ -15,8 +15,9 @@ function handWith(mobilityCount) {
 assert.strictEqual(B.mobilityTrumpCount(deck), 14);
 assert.strictEqual(B.mobilityTrumpCount(handWith(4)), 4);
 
-// 最低叫分：<4 不能叫；4→85；5→95；6→105；7→115
-assert.strictEqual(B.minBidForHand(handWith(3)), null);
+// 最低叫分下限：4 个及以下都保 85（允许无机动主抬轿子）；5→95；6→105；7→115
+assert.strictEqual(B.minBidForHand(handWith(0)), 85);
+assert.strictEqual(B.minBidForHand(handWith(3)), 85);
 assert.strictEqual(B.minBidForHand(handWith(4)), 85);
 assert.strictEqual(B.minBidForHand(handWith(5)), 95);
 assert.strictEqual(B.minBidForHand(handWith(6)), 105);
@@ -37,8 +38,12 @@ assert.strictEqual(B.isLegalBid(handWith(5), 90, 85), false);
 assert.strictEqual(B.isLegalBid(handWith(5), 95, 85), true);
 assert.strictEqual(B.isLegalBid(handWith(5), 95, null), true);
 
-// 3 个机动主：只能不叫
-assert.strictEqual(B.isLegalBid(handWith(3), 85, null), false);
+// 0~3 个机动主：也可以叫 85（抬轿子），只是不能低于 85 或低于当前最高+5
+assert.strictEqual(B.isLegalBid(handWith(0), 85, null), true);
+assert.strictEqual(B.isLegalBid(handWith(3), 85, null), true);
+assert.strictEqual(B.isLegalBid(handWith(0), 80, null), false);
+assert.strictEqual(B.isLegalBid(handWith(0), 90, 85), true);
+assert.strictEqual(B.isLegalBid(handWith(0), 85, 85), false);
 
 // 步长与倍数
 assert.strictEqual(B.isLegalBid(handWith(4), 87, 85), false);

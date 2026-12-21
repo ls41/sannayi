@@ -23,8 +23,7 @@
     // 叫分
     BID_START: 85,              // 起叫分
     BID_STEP: 5,                // 每次至少 +5
-    BID_MIN_MOBILITY: 4,        // 至少 4 个机动主才可叫分
-    BID_BASE_MOBILITY: 4,       // 4 个机动主 → 最低 85
+    BID_BASE_MOBILITY: 4,       // 机动主门槛基准：4 个 → 85；4 个以下也只保 85 下限（允许抬轿子）
     BID_BASE_AMOUNT: 85,
     BID_PER_EXTRA_MOBILITY: 10, // 每多 1 个机动主，最低叫分 +10（5→95, 6→105）
 

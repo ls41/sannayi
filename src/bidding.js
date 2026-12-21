@@ -11,10 +11,10 @@
     return hand.filter(D.isMobilityTrump).length;
   }
 
-  /** 手牌最低叫分；不足 4 个机动主返回 null（只能不叫） */
+  /** 手牌最低叫分下限；机动主只保下限，0 个机动主也可叫 85 抬轿子 */
   function minBidForHand(hand) {
     const m = mobilityTrumpCount(hand);
-    if (m < R.BID_MIN_MOBILITY) return null;
+    if (m <= R.BID_BASE_MOBILITY) return R.BID_BASE_AMOUNT;
     return R.BID_BASE_AMOUNT + (m - R.BID_BASE_MOBILITY) * R.BID_PER_EXTRA_MOBILITY;
   }
 
@@ -29,7 +29,6 @@
     if (!Number.isInteger(amount)) return false;
     if (amount % R.BID_STEP !== 0) return false;
     const min = minBidForHand(hand);
-    if (min === null) return false;
     if (amount < min) return false;
     if (currentHigh !== null && amount < currentHigh + R.BID_STEP) return false;
     return true;
