@@ -1,4 +1,4 @@
-/* 三拿一 · 牌堆、发牌、基础牌力工具（浏览器 / Node 通用） */
+/* 三拿一 · 牌堆、发牌、v0.2 牌力工具（浏览器 / Node 通用） */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./constants'));
   else root.SNY_DECK = factory(root.SNY_CONST);
@@ -56,35 +56,46 @@
 
   function isJoker(card) { return card.suit === 'J'; }
 
-  /** 是否级牌（任意花色、任意副） */
-  function isLevelCard(card, level) {
-    return !isJoker(card) && card.rank === level;
+  /** 黑桃A（参谋）：固定主牌 */
+  function isSpadeA(card) { return card.suit === 'S' && card.rank === 'A'; }
+
+  /** 机动主 = 大小王 + 黑桃A + 所有 2；共 14 张 */
+  function isMobilityTrump(card) {
+    return isJoker(card) || isSpadeA(card) || card.rank === '2';
   }
 
-  /** 是否主牌：王 / 级牌 / 主花色 */
-  function isTrump(card, level, trumpSuit) {
-    return isJoker(card) || isLevelCard(card, level) || card.suit === trumpSuit;
+  /** 中心5 = 主花色的 5；无主时为 false */
+  function isCenterFive(card, trumpSuit) {
+    return !!trumpSuit && card.suit === trumpSuit && card.rank === '5';
   }
 
-  /** 主牌牌力值：越大越强；仅对 isTrump 的牌有意义
-   *  大王 1000 > 小王 900 > 主级牌 800 > 副级牌 700（三门等大）
-   *  > 主花色非级牌 600+点数索引（2=0 … A=12）
+  /** 是否主牌：机动主 + 主花色全部牌；无主时只有机动主 */
+  function isTrump(card, trumpSuit) {
+    return isMobilityTrump(card) || (!!trumpSuit && card.suit === trumpSuit);
+  }
+
+  /** 主牌牌力值；非主牌返回 -1
+   *  有主: 中心5 > 大王 > 小王 > 黑桃A > 正2 > 副2 > 主花色普通牌
+   *  无主: 大王 > 小王 > 黑桃A > 所有2等大
    */
-  function trumpStrength(card, level, trumpSuit) {
-    if (card.rank === C.JOKER_BIG) return 1000;
-    if (card.rank === C.JOKER_SMALL) return 900;
-    if (isLevelCard(card, level)) {
-      return card.suit === trumpSuit ? 800 : 700;
+  function trumpStrength(card, trumpSuit) {
+    const S = C.RULES.STRENGTH;
+    if (isCenterFive(card, trumpSuit)) return S.CENTER_FIVE;
+    if (card.rank === C.JOKER_BIG) return S.BIG_JOKER;
+    if (card.rank === C.JOKER_SMALL) return S.SMALL_JOKER;
+    if (isSpadeA(card)) return S.SPADE_A;
+    if (card.rank === '2') {
+      return (trumpSuit && card.suit === trumpSuit) ? S.MAIN_TWO : S.OFF_TWO;
     }
-    if (card.suit === trumpSuit) {
-      return 600 + C.RANKS.indexOf(card.rank);
+    if (trumpSuit && card.suit === trumpSuit) {
+      return S.MAIN_BASE + C.RANKS.indexOf(card.rank);
     }
-    return -1; // 非主牌
+    return -1;
   }
 
-  /** 副牌点数索引：2=0 … A=12（仅同花色比较用） */
-  function sideRankIndex(card) {
-    return C.RANKS.indexOf(card.rank);
+  /** 副牌牌力值（仅同花色内比较）：100 + 点数索引 */
+  function sideStrength(card) {
+    return C.RULES.STRENGTH.SIDE_BASE + C.RANKS.indexOf(card.rank);
   }
 
   function cardLabel(card) {
@@ -93,18 +104,10 @@
     return (C.SUIT_NAMES[card.suit] || '?') + card.rank;
   }
 
-  /** 等级前进 n 步，返回 { level, passedA } */
-  function advanceLevel(level, n) {
-    const i = C.LEVEL_ORDER.indexOf(level);
-    if (i < 0) throw new Error('未知等级: ' + level);
-    const target = i + n;
-    if (target >= C.LEVEL_ORDER.length) return { level: 'A', passedA: true };
-    return { level: C.LEVEL_ORDER[target], passedA: false };
-  }
-
   return {
     createDeck, shuffle, deal,
     cardPoints, totalPoints,
-    isJoker, isLevelCard, isTrump, trumpStrength, sideRankIndex, cardLabel, advanceLevel
+    isJoker, isSpadeA, isMobilityTrump, isCenterFive, isTrump,
+    trumpStrength, sideStrength, cardLabel
   };
 });
