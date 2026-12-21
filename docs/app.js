@@ -317,7 +317,7 @@
       const cur = s.bid.currentHigh;
       const note = cur == null
         ? '机动主只保下限，没有机动主也可以叫 85 抬轿子'
-        : '每次叫分至少 +5 分';
+        : '轮流叫分，每次至少 +5 分；无人加价才结束';
       controlPanel.innerHTML =
         `<div class="bid-info">轮到你叫分 · 机动主 <b>${m}</b> 个 · 个人最低 <b>${minBid}</b>${cur != null ? ' · 当前最高 <b>' + cur + '</b>' : ''}<br>${note}</div>` +
         `<div class="bid-row">` +

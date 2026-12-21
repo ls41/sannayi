@@ -82,6 +82,63 @@ assert.strictEqual(E.nextPlayer(1), 0);
 const gOrder = new E.Game({ rng: () => 0 });
 assert.deepStrictEqual(gOrder.state.bid.order, [0, 3, 2, 1], '叫分顺序应逆时针');
 
+// ---------- 循环叫分（多轮竞价） ----------
+{
+  const g = new E.Game({ rng: () => 0 });
+  assert.strictEqual(g.state.bid.turn, 0);
+  // 0、3、2 连续不叫（尚无人叫分），不应结束，轮到 1
+  for (const p of [0, 3, 2]) {
+    assert.strictEqual(g.state.bid.turn, p);
+    assert.strictEqual(g.bid(p, null).ok, true);
+  }
+  assert.strictEqual(g.state.phase, 'bidding');
+  assert.strictEqual(g.state.bid.turn, 1);
+  const amt = g.legalBidMin(1);
+  assert.strictEqual(g.bid(1, amt).ok, true);
+  assert.strictEqual(g.state.bid.passStreak, 0);
+  assert.strictEqual(g.state.bid.turn, 0, '有人加价后应继续轮到下一家（之前不叫的也能再叫）');
+  // 之前不叫的 0、3、2 依次再选择不叫 → 连续 3 家不叫，结束，1 当庄
+  for (const p of [0, 3, 2]) {
+    assert.strictEqual(g.state.bid.turn, p);
+    assert.strictEqual(g.bid(p, null).ok, true);
+  }
+  assert.strictEqual(g.state.phase, 'trump');
+  assert.strictEqual(g.state.dealer, 1);
+  assert.strictEqual(g.state.call, amt);
+}
+{
+  const g = new E.Game({ rng: () => 0 });
+  const h = g.state.handNo;
+  for (let i = 0; i < 4; i++) {
+    const r = g.bid(g.state.bid.turn, null);
+    assert.strictEqual(r.ok, true);
+    if (i < 3) assert.strictEqual(g.state.phase, 'bidding');
+    else assert.strictEqual(r.allPass, true, '四家都不叫应重新发牌');
+  }
+  assert.strictEqual(g.state.phase, 'bidding');
+  assert.strictEqual(g.state.handNo, h + 1);
+  assert.strictEqual(g.state.bid.currentHigh, null);
+}
+{
+  // 0 叫 → 3 加价 → 2、1、0 不叫 → 3 当庄
+  const g = new E.Game({ rng: () => 0 });
+  const a0 = g.legalBidMin(0);
+  assert.strictEqual(g.bid(0, a0).ok, true);
+  assert.strictEqual(g.state.bid.turn, 3);
+  assert.strictEqual(g.state.phase, 'bidding');
+  const a3 = g.legalBidMin(3);
+  assert(a3 >= a0 + 5);
+  assert.strictEqual(g.bid(3, a3).ok, true);
+  assert.strictEqual(g.state.bid.turn, 2);
+  for (const p of [2, 1, 0]) {
+    assert.strictEqual(g.state.bid.turn, p);
+    assert.strictEqual(g.bid(p, null).ok, true);
+  }
+  assert.strictEqual(g.state.phase, 'trump');
+  assert.strictEqual(g.state.dealer, 3);
+  assert.strictEqual(g.state.call, a3);
+}
+
 // ---------- 全流程 Bot 压测 ----------
 function playOneHand(seed) {
   const rng = makeRng(seed);

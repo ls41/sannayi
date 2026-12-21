@@ -501,7 +501,7 @@
 
     nextHand(first = false) {
       this.handNo++;
-      if (!first) this.startPlayer = (this.startPlayer + 1) % 4;
+      if (!first) this.startPlayer = nextPlayer(this.startPlayer); // 逆时针轮转首叫
       const deck = D.shuffle(D.createDeck(), this.rng);
       const { hands, bottom } = D.deal(deck);
       this.state = {
@@ -518,7 +518,8 @@
           turn: this.startPlayer,
           actions: [],
           currentHigh: null,
-          highPlayer: null
+          highPlayer: null,
+          passStreak: 0
         },
         trick: null,
         lastTrick: null,
@@ -563,6 +564,7 @@
       if (s.bid.turn !== player) return { ok: false, reason: '还没轮到你叫分' };
       if (amount === null) {
         s.bid.actions.push({ player, amount: null });
+        s.bid.passStreak = (s.bid.passStreak || 0) + 1;
         this.event(this.playerName(player) + ' 不叫');
       } else {
         if (!B.isLegalBid(s.hands[player], amount, s.bid.currentHigh)) {
@@ -571,10 +573,14 @@
         s.bid.actions.push({ player, amount });
         s.bid.currentHigh = amount;
         s.bid.highPlayer = player;
+        s.bid.passStreak = 0;
         this.event(this.playerName(player) + ' 叫 ' + amount + ' 分');
       }
-      if (s.bid.actions.length >= 4) {
-        if (s.bid.highPlayer === null) {
+      const hasBid = s.bid.highPlayer !== null;
+      // 有人叫分后：连续 3 家不叫（其余三家均放弃加价）才结束
+      // 尚无人叫分：连续 4 家不叫则重新发牌
+      if ((hasBid && s.bid.passStreak >= 3) || (!hasBid && s.bid.passStreak >= 4)) {
+        if (!hasBid) {
           this.event('四家都不叫，重新发牌');
           this.nextHand(false);
           return { ok: true, allPass: true };
@@ -588,10 +594,10 @@
         s.bid.turn = null;
         this.event(this.playerName(s.dealer) + ' 以 ' + s.call + ' 分成为庄家，请定主');
         return { ok: true, dealer: s.dealer };
-      } else {
-        s.bid.turn = s.bid.order[s.bid.actions.length];
-        return { ok: true };
       }
+      // 继续逆时针轮转：所有人（包括此前不叫的）在别人加价后仍有叫分机会
+      s.bid.turn = nextPlayer(player);
+      return { ok: true };
     }
 
     chooseTrump(player, suit) {
