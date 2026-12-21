@@ -22,20 +22,24 @@
     return cards.reduce((s, c) => s + D.cardPoints(c), 0);
   }
 
-  /** 按当前主牌给手牌排序（主牌在前，按牌力从大到小；副牌按花色/点数） */
+  /** 手牌排序：固定花色顺序 王 → 黑桃 → 红桃 → 梅花 → 方块；
+   *  同花色内主牌按主牌牌力排前，其余按点数从大到小（同点数按 id 稳定排序）。
+   *  注意：主牌不再整体提到最前，主牌身份由 UI 的金色五角星标记。
+   */
   function sortHand(cards, trumpSuit) {
-    const suitOrder = { S: 0, H: 1, D: 2, C: 3 };
-    const rankOrder = C.RANKS.slice().reverse();
+    const groupOrder = { J: 0, S: 1, H: 2, C: 3, D: 4 };
     return cards.slice().sort((a, b) => {
-      const ta = D.isTrump(a, trumpSuit), tb = D.isTrump(b, trumpSuit);
-      if (ta !== tb) return ta ? -1 : 1;
-      if (ta && tb) {
+      const ga = groupOrder[a.suit] ?? 9, gb = groupOrder[b.suit] ?? 9;
+      if (ga !== gb) return ga - gb;
+      if (a.suit === 'J') {
         const sa = D.trumpStrength(a, trumpSuit), sb = D.trumpStrength(b, trumpSuit);
         if (sa !== sb) return sb - sa;
-        return suitOrder[a.suit] - suitOrder[b.suit];
+        return a.id - b.id;
       }
-      if (a.suit !== b.suit) return suitOrder[a.suit] - suitOrder[b.suit];
-      return rankOrder.indexOf(a.rank) - rankOrder.indexOf(b.rank);
+      const va = D.isTrump(a, trumpSuit) ? 1000 + D.trumpStrength(a, trumpSuit) : 100 + D.sideStrength(a);
+      const vb = D.isTrump(b, trumpSuit) ? 1000 + D.trumpStrength(b, trumpSuit) : 100 + D.sideStrength(b);
+      if (va !== vb) return vb - va;
+      return a.id - b.id;
     });
   }
 

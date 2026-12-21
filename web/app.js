@@ -106,8 +106,9 @@
     }
     return cls.join(' ');
   }
-  function cardHTML(c, trumpSuit) {
-    return `<div class="card ${cardClass(c, trumpSuit)}" data-id="${c.id}">${cardFaceHTML(c)}</div>`;
+  function cardHTML(c, trumpSuit, extraClass = '') {
+    const star = D.isTrump(c, trumpSuit) ? `<span class="trump-star" title="主牌 / 机动主">★</span>` : '';
+    return `<div class="card ${cardClass(c, trumpSuit)}${extraClass ? ' ' + extraClass : ''}" data-id="${c.id}">${cardFaceHTML(c)}${star}</div>`;
   }
   function miniCardsHTML(cards, trumpSuit) {
     if (!cards || !cards.length) return '';
@@ -184,8 +185,13 @@
     const n = handCards.length;
     const wrapW = handWrap.clientWidth - 6;
     const cardW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 46;
+    const sepCount = handEl.querySelectorAll('.card.suit-sep').length;
+    const gap = parseFloat(getComputedStyle(handEl).getPropertyValue('--suit-gap')) || 10;
     let step = 0;
-    if (n > 1) step = Math.min(26, Math.max(8, (wrapW - cardW) / (n - 1)));
+    if (n > 1) {
+      const usable = wrapW - cardW - sepCount * gap;
+      step = Math.min(26, Math.max(8, usable / (n - 1)));
+    }
     handEl.style.setProperty('--step', step + 'px');
   }
   function renderHand() {
@@ -194,7 +200,16 @@
     const myHand = s.hands[MY] || [];
     const sorted = E.sortHand(myHand, s.trumpSuit);
     handCards = sorted;
-    handEl.innerHTML = sorted.map(c => cardHTML(c, s.trumpSuit)).join('');
+    const sepEnabled = s.trumpSuit !== undefined; // 定主（含无主）后，花色组之间留空白
+    let prevGroup = null;
+    const html = sorted.map(c => {
+      const g = c.suit; // J / S / H / C / D
+      const isNewGroup = prevGroup !== null && g !== prevGroup;
+      prevGroup = g;
+      const extra = (sepEnabled && isNewGroup) ? 'suit-sep' : '';
+      return cardHTML(c, s.trumpSuit, extra);
+    }).join('');
+    handEl.innerHTML = html;
     layoutHand();
     updateHandClasses();
   }
