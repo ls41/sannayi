@@ -76,6 +76,26 @@ const plays = [
 let w = E.computeWinner(plays, T);
 assert.strictEqual(w.winner, 2, '中心5 最大');
 
+// ---------- 手牌排序：主牌居左降序，其余 S/H/C/D ----------
+{
+  const deckS = D.createDeck();
+  const take = (suit, rank) => deckS.find(c => c.suit === suit && c.rank === rank);
+  const h = [
+    take('D', 'A'), take('C', '5'), take('S', 'K'), take('H', 'K'),
+    take('S', '2'), take('H', 'A'), take('H', '2'), take('S', 'A'),
+    take('J', 'BJ'), take('H', '5')
+  ];
+  const sorted = E.sortHand(h, 'H');
+  const labels = sorted.map(D.cardLabel);
+  // 主牌（♥5 中心5 > 大王 > ♠A 参谋 > ♥2 正2 > ♠2 副2 > ♥A > ♥K）在最左
+  // 非主牌：黑桃 K → 梅花 5 → 方块 A
+  assert.deepStrictEqual(labels.slice(0, 7), ['♥5', '大王', '♠A', '♥2', '♠2', '♥A', '♥K']);
+  assert.deepStrictEqual(labels.slice(7), ['♠K', '♣5', '♦A']);
+  // 无主：机动主置左，5 变普通牌按花色排
+  const sortedN = E.sortHand([take('D', 'A'), take('C', '5'), take('S', 'K'), take('S', 'A'), take('H', '2'), take('J', 'BJ')], null);
+  assert.deepStrictEqual(sortedN.map(D.cardLabel), ['大王', '♠A', '♥2', '♠K', '♣5', '♦A']);
+}
+
 // ---------- 逆时针与闲家分牌列表 ----------
 assert.strictEqual(E.nextPlayer(0), 3);
 assert.strictEqual(E.nextPlayer(1), 0);

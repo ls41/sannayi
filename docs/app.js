@@ -203,7 +203,8 @@
     const sepEnabled = s.trumpSuit !== undefined; // 定主（含无主）后，花色组之间留空白
     let prevGroup = null;
     const html = sorted.map(c => {
-      const g = c.suit; // J / S / H / C / D
+      // 主牌统一一组（T），其余按印刷花色 S/H/C/D 分组
+      const g = D.isTrump(c, s.trumpSuit) ? 'T' : c.suit;
       const isNewGroup = prevGroup !== null && g !== prevGroup;
       prevGroup = g;
       const extra = (sepEnabled && isNewGroup) ? 'suit-sep' : '';
