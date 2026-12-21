@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0a241c">
 <title>三拿一 · 两副牌 3打1</title>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="app">
   <header class="topbar">
-    <div class="brand">三拿一 <span class="brand-sub">2副牌 · 3拿1</span></div>
+    <div class="brand">三拿一 <span class="brand-sub">3拿1</span></div>
     <div class="top-actions">
       <span id="handNo" class="hand-no">第 1 局</span>
+      <button id="btnRoom" class="room-chip" style="display:none">房间</button>
       <button id="btnRules" class="ghost-btn">规则</button>
       <button id="btnNew" class="ghost-btn">新局</button>
     </div>
@@ -20,12 +21,7 @@
 
   <main class="table">
     <div class="table-felt">
-      <div class="table-meta">
-        <div id="trumpBadge" class="meta-chip">主牌 —</div>
-        <div id="bidBadge" class="meta-chip">叫分 —</div>
-        <div id="targetBadge" class="meta-chip">过关线 —</div>
-        <div id="scoreBadge" class="meta-chip">闲家分 0</div>
-      </div>
+      <div class="captured-row" id="capturedRow" title="闲家已吃到的分牌" aria-label="闲家已吃到的分牌"></div>
 
       <div class="seat seat-2" id="seat2"></div>
       <div class="seat seat-1" id="seat1"></div>
@@ -44,8 +40,16 @@
 
   <section class="player-zone">
     <div class="player-head">
-      <div class="player-id">你 <span id="myRole" class="role-badge"></span></div>
-      <div class="my-meta"><span id="myMobility" class="mobility-chip"></span><span id="myWinStat"></span></div>
+      <div class="player-id">
+        <span id="myName">你</span>
+        <span id="myRole" class="role-badge" style="display:none"></span>
+        <span id="myLack" class="lack-badge" style="display:none">缺</span>
+      </div>
+      <div class="my-meta">
+        <span id="trumpBadge" class="meta-chip">主 —</span>
+        <span id="bidBadge" class="meta-chip">叫分 —</span>
+        <span id="targetBadge" class="meta-chip">过关线 —</span>
+      </div>
     </div>
     <div class="hand-wrap" id="handWrap">
       <div class="hand" id="hand"></div>
@@ -53,12 +57,45 @@
     <div class="control-panel" id="controlPanel"></div>
   </section>
 
+  <!-- 入口：昵称 + 房间号 -->
+  <div class="modal open" id="entryModal" aria-hidden="false">
+    <div class="modal-card entry-card">
+      <div class="entry-title">三拿一</div>
+      <div class="entry-sub">两副牌 · 四人 · 三闲拿一庄</div>
+      <div class="entry-field">
+        <label for="entryName">你的昵称</label>
+        <input id="entryName" maxlength="8" placeholder="输入名字" autocomplete="off">
+      </div>
+      <div class="entry-field">
+        <label for="entryRoom">房间号（4-6 位）</label>
+        <input id="entryRoom" maxlength="6" inputmode="numeric" placeholder="留空自动生成" autocomplete="off">
+      </div>
+      <div class="entry-actions">
+        <button id="btnSolo" class="ghost-btn big">单人练习</button>
+        <button id="btnEnterRoom" class="primary big">进入房间</button>
+      </div>
+      <div class="entry-status" id="entryStatus">单人练习：你 + 3 个机器人；进入房间：可邀请好友，空位由机器人补齐。</div>
+    </div>
+  </div>
+
+  <!-- 房间大厅/房间信息 -->
+  <div class="modal" id="roomModal" aria-hidden="true">
+    <div class="modal-card room-card">
+      <button class="modal-close" data-close="roomModal">×</button>
+      <div class="room-title">房间 <span id="roomCodeText"></span></div>
+      <div class="room-seat-list" id="roomSeatList"></div>
+      <div class="room-status" id="roomStatus"></div>
+      <div class="room-actions" id="roomActions"></div>
+      <button id="btnLeaveRoom" class="ghost-btn room-leave">离开房间</button>
+    </div>
+  </div>
+
   <div class="modal" id="rulesModal" aria-hidden="true">
     <div class="modal-card rules-card">
       <button class="modal-close" data-close="rulesModal">×</button>
       <h2>三拿一 · 规则速查</h2>
       <div class="rules-body">
-        <p><b>人数牌具</b>：4 人、2 副牌 108 张；每人 25 张，底牌 8 张。</p>
+        <p><b>人数牌具</b>：4 人、2 副牌 108 张；每人 25 张，底牌 8 张。出牌顺序为<b>逆时针</b>。</p>
         <p><b>每局喊分定庄</b>：从 85 起叫，每次至少 +5，可不叫；机动主只保下限（≤4 个保 85、5 个 95、6 个及以上每多 1 个 +10），没有机动主也可叫 85 抬轿子。最高叫分者当庄，其余三人为闲家。</p>
         <p><b>机动主</b>：大小王 + 黑桃A + 所有 2，共 14 张；有主/无主都算主牌。</p>
         <p><b>有主牌力</b>：中心5（主花色 5） &gt; 大王 &gt; 小王 &gt; 黑桃A（参谋） &gt; 正2（主花色 2） &gt; 副2（其他三门 2，等大） &gt; 主花色普通牌 &gt; 副牌。</p>
@@ -66,10 +103,10 @@
         <p><b>流程</b>：叫分定庄 → 庄家拿 8 张底牌（33 张）→ 定主花色或无主 → 埋 8 张 → 庄家首攻。</p>
         <p><b>拖拉机</b>：本局牌力顺序中相邻的对子即可连，主牌可跨花色/跨特殊对子（中心5对+大王对、正2对+副2对等）；副牌同花色内自然剩余点数相邻。特殊对子同槽不能重复。</p>
         <p><b>跟牌</b>：同张数；有首出花色必须跟；不够全出后补齐；有对子必须跟对子，有同长度拖拉机必须跟拖拉机；甩牌按 拖拉机→对子→单张 尽量匹配。缺门可用主牌按相同结构毙牌。不能出的牌会变灰且不可选。</p>
-        <p><b>抓分</b>：5=5 分、10=10 分、K=10 分，共 200 分；闲家赢圈才计分。</p>
+        <p><b>抓分</b>：5=5 分、10=10 分、K=10 分，共 200 分；闲家赢圈才计分。顶部一行显示闲家已吃到的分牌。</p>
         <p><b>剿底</b>：最后一圈闲家赢 → 底牌分 ×2 计入闲家总分；庄家赢则底牌分归庄。</p>
         <p><b>过关</b>：闲家总分 S + 庄家叫分 C ≥ 205 → 闲家拿下；否则庄家守成。下一局重新发牌、重新叫分。</p>
-        <p><b>操作</b>：点击或手指滑过手牌可连选；灰色牌不可出；选好后点「出牌」。首出可选单张/对子/拖拉机/甩牌。</p>
+        <p><b>操作</b>：点击或手指滑过手牌可连选；灰色牌不可出；选好后点「出牌」。缺主（手里没有主牌）的玩家名旁会显示「缺」角标。</p>
       </div>
     </div>
   </div>
@@ -81,12 +118,14 @@
   <div id="toast" class="toast"></div>
 </div>
 
+<script src="mqtt.min.js"></script>
 <script src="js/constants.js"></script>
 <script src="js/deck.js"></script>
 <script src="js/patterns.js"></script>
 <script src="js/bidding.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/bot.js"></script>
-<script src="app.js?v=1"></script>
+<script src="net.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

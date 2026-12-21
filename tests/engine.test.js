@@ -76,11 +76,18 @@ const plays = [
 let w = E.computeWinner(plays, T);
 assert.strictEqual(w.winner, 2, '中心5 最大');
 
+// ---------- 逆时针与闲家分牌列表 ----------
+assert.strictEqual(E.nextPlayer(0), 3);
+assert.strictEqual(E.nextPlayer(1), 0);
+const gOrder = new E.Game({ rng: () => 0 });
+assert.deepStrictEqual(gOrder.state.bid.order, [0, 3, 2, 1], '叫分顺序应逆时针');
+
 // ---------- 全流程 Bot 压测 ----------
 function playOneHand(seed) {
   const rng = makeRng(seed);
   const game = new E.Game({ rng });
   let bidTurns = 0;
+  let lastPlayed = null;
   while (game.state.phase !== 'handEnd') {
     const s = game.state;
     if (s.phase === 'bidding') {
@@ -104,6 +111,9 @@ function playOneHand(seed) {
     }
     if (s.phase === 'playing') {
       const p = s.trick.turn;
+      if (s.trick.plays.length > 0) {
+        assert.strictEqual(p, E.nextPlayer(lastPlayed), '一圈内出牌顺序应逆时针');
+      }
       const ids = Bot.botPlay(game, p, rng);
       assert(Array.isArray(ids) && ids.length > 0, 'bot 没有返回出牌: player=' + p + ' phase=' + s.phase);
       const res = game.play(p, ids);
@@ -112,6 +122,7 @@ function playOneHand(seed) {
         const lead = s.trick && s.trick.plays[0] ? s.trick.plays[0].cards.map(D.cardLabel) : null;
         throw new Error('Bot 出牌非法: ' + JSON.stringify(res) + ' player=' + p + ' ids=' + ids + ' hand=' + hand.map(c => c.id + ':' + D.cardLabel(c)).join(',') + ' lead=' + JSON.stringify(lead));
       }
+      lastPlayed = p;
       continue;
     }
     throw new Error('未知阶段: ' + s.phase);
@@ -120,6 +131,10 @@ function playOneHand(seed) {
   assert(res, '无结算结果');
   assert.strictEqual(game.state.hands.every(h => h.length === 0), true, '所有手牌应出完');
   assert(res.farmerScore >= 0);
+  const pcs = game.state.farmerPointCards;
+  assert(Array.isArray(pcs), '应记录闲家吃到的分牌');
+  assert(pcs.every(c => D.cardPoints(c) > 0), '分牌列表只含分牌');
+  assert(pcs.reduce((a, c) => a + D.cardPoints(c), 0) <= res.farmerScore, '分牌合计不超过闲家总分');
   return res;
 }
 

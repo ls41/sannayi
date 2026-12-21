@@ -493,6 +493,7 @@
   class Game {
     constructor(opts = {}) {
       this.rng = opts.rng || Math.random;
+      this.names = opts.names || null; // 可选：各座位显示名（联机用）
       this.startPlayer = opts.startPlayer !== undefined ? opts.startPlayer : Math.floor(this.rng() * 4);
       this.handNo = 0;
       this.nextHand(true);
@@ -513,7 +514,7 @@
         trumpSuit: undefined,
         bid: {
           start: this.startPlayer,
-          order: [0, 1, 2, 3].map(i => (this.startPlayer + i) % 4),
+          order: [0, 1, 2, 3].map(i => (this.startPlayer + 4 - i) % 4), // 逆时针：0→3→2→1
           turn: this.startPlayer,
           actions: [],
           currentHigh: null,
@@ -523,6 +524,7 @@
         lastTrick: null,
         tricksPlayed: 0,
         farmerScore: 0,
+        farmerPointCards: [],
         koudi: null,
         result: null,
         events: [],
@@ -533,7 +535,10 @@
       return this.state;
     }
 
-    playerName(p) { return p === 0 ? '你' : '机器人' + p; }
+    playerName(p) {
+      if (this.names && this.names[p]) return this.names[p];
+      return p === 0 ? '你' : '机器人' + p;
+    }
     event(text) { this.state.events.push(text); this.state.lastEvent = text; }
 
     getTurn() {
@@ -618,6 +623,7 @@
       s.trick = { leader: player, plays: [], turn: player };
       s.tricksPlayed = 0;
       s.farmerScore = 0;
+      s.farmerPointCards = [];
       s.lastTrick = null;
       this.event('庄家埋底完成，' + this.playerName(player) + ' 首攻');
       return { ok: true };
@@ -717,7 +723,14 @@
       if (s.trick.plays.length === 4) {
         const winnerInfo = computeWinner(s.trick.plays, s.trumpSuit);
         const points = sumPoints(s.trick.plays.flatMap(p => p.cards));
-        if (winnerInfo.winner !== s.dealer) s.farmerScore += points;
+        if (winnerInfo.winner !== s.dealer) {
+          s.farmerScore += points;
+          for (const p of s.trick.plays) {
+            for (const c of p.cards) {
+              if (D.cardPoints(c) > 0) s.farmerPointCards.push(c);
+            }
+          }
+        }
         s.lastTrick = {
           plays: s.trick.plays.slice(),
           winner: winnerInfo.winner,
@@ -734,7 +747,7 @@
         s.trick = { leader: winnerInfo.winner, plays: [], turn: winnerInfo.winner };
         return { ok: true, trickEnd: true, winner: winnerInfo.winner, points };
       } else {
-        s.trick.turn = (player + 1) % 4;
+        s.trick.turn = (player + 3) % 4; // 逆时针
         return { ok: true };
       }
     }
@@ -746,6 +759,9 @@
       if (s.lastTrick && s.lastTrick.winner !== s.dealer) {
         koudi = { bottomPoints, mult: R.KOU_DI_MULTIPLIER, score: bottomPoints * R.KOU_DI_MULTIPLIER };
         s.farmerScore += koudi.score;
+        for (const c of s.bottom) {
+          if (D.cardPoints(c) > 0) s.farmerPointCards.push(c);
+        }
       }
       s.koudi = koudi;
       const takeLine = R.TAKE_BASE - s.call;
@@ -772,8 +788,9 @@
     }
   }
 
+  const nextPlayer = (p) => (p + 3) % 4; // 逆时针下一家
   return {
-    Game, sortHand,
+    Game, sortHand, nextPlayer,
     cardCategory, catStrength, sumPoints,
     buildUnits, decompose, structureSignature,
     validateLead, validateFollow, playTypeOf, comboTopStrength, throwKey, compareKeys,
