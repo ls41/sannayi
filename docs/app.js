@@ -63,6 +63,13 @@
     return p === 0 ? '玩家' : '机器人' + p;
   }
   function suitText(suit) { return suit === null ? '无主' : C.SUIT_NAMES[suit]; }
+  function suitGlyphHTML(suit) { return `<span class="suit-glyph suit-${suit}">${C.SUIT_NAMES[suit]}</span>`; }
+  function colorizeSuits(text) {
+    return esc(text).replace(/[♠♥♦♣]/g, ch => {
+      const suit = Object.keys(C.SUIT_NAMES).find(k => C.SUIT_NAMES[k] === ch);
+      return suit ? `<span class="suit-glyph suit-${suit}">${ch}</span>` : ch;
+    });
+  }
   function isBotSeat(p) {
     if (mode === 'local') return p !== 0;
     if (mode === 'host') return !humanInfo[p];
@@ -83,9 +90,10 @@
     if (c.rank === C.JOKER_BIG) rankText = '大';
     else if (c.rank === C.JOKER_SMALL) rankText = '小';
     const suitSym = isJoker ? '王' : C.SUIT_NAMES[c.suit];
+    const suitCls = isJoker ? '' : ` suit-glyph suit-${c.suit}`;
     const tenCls = c.rank === '10' ? ' ten' : '';
-    return `<span class="corner"><span class="rank${tenCls}">${rankText}</span><span class="suit">${suitSym}</span></span>` +
-      `<span class="center-suit">${isJoker ? '王' : C.SUIT_NAMES[c.suit]}</span>`;
+    return `<span class="corner"><span class="rank${tenCls}">${rankText}</span><span class="suit${suitCls}">${suitSym}</span></span>` +
+      `<span class="center-suit${suitCls}">${suitSym}</span>`;
   }
   function cardClass(c, trumpSuit) {
     const cls = [];
@@ -224,7 +232,7 @@
         const red = c.suit === 'H' || c.suit === 'D';
         const start = (prevSuit !== null && prevSuit !== c.suit) ? ' suit-start' : '';
         prevSuit = c.suit;
-        return `<span class="cap-token${red ? ' red' : ''}${start}">${C.SUIT_NAMES[c.suit]}${c.rank}</span>`;
+        return `<span class="cap-token${red ? ' red' : ''}${start}"><span class="cap-suit suit-glyph suit-${c.suit}">${C.SUIT_NAMES[c.suit]}</span><span class="cap-rank">${c.rank}</span></span>`;
       }).join('');
     }
     el.title = '闲家已吃到的分牌：' + score + ' 分';
@@ -237,7 +245,7 @@
     const tb = $('trumpBadge');
     if (s.trumpSuit === undefined) tb.textContent = '主 —';
     else if (s.trumpSuit === null) tb.textContent = '无主';
-    else tb.textContent = `主 ${C.SUIT_NAMES[s.trumpSuit]}`;
+    else tb.innerHTML = `主 ${suitGlyphHTML(s.trumpSuit)}`;
     tb.classList.toggle('gold', s.trumpSuit !== undefined);
 
     const bb = $('bidBadge');
@@ -292,10 +300,37 @@
     if (s.phase === 'playing' && s.trick) {
       if (s.trick.plays.length > 0) plays = s.trick.plays;
       else if (s.lastTrick) { plays = s.lastTrick.plays; showingLast = true; }
+      let bestPlayer = null;
+      if (plays.length) {
+        if (showingLast && s.lastTrick) bestPlayer = s.lastTrick.winner;
+        else { try { bestPlayer = E.computeWinner(plays, s.trumpSuit).winner; } catch (e) {} }
+      }
       for (const play of plays) {
         const slot = $('play' + trickSlot(play.player));
-        slot.innerHTML = `<span class="play-label">${esc(play.label || '')}</span>` +
+        const bubble = play.msg ? `<span class="bubble tone-${play.tone || 'follow'}">${esc(play.msg)}</span>` : '';
+        const badge = (play.player === bestPlayer) ? `<span class="max-badge" title="当前最大">大</span>` : '';
+        slot.innerHTML = bubble + badge +
+          `<span class="play-label">${esc(play.label || '')}</span>` +
           miniCardsHTML(play.cards, s.trumpSuit);
+      }
+    } else if (s.phase === 'bidding' || s.phase === 'trump' || s.phase === 'bury') {
+      // 非出牌阶段也用气泡提示动作：叫分 / 叫主
+      const bubbles = [null, null, null, null];
+      if (s.phase === 'bidding') {
+        for (const a of (s.bid.actions || [])) {
+          bubbles[a.player] = a.amount == null
+            ? { html: '不叫', tone: 'fill' }
+            : { html: `叫 ${a.amount} 分`, tone: 'bid' };
+        }
+      } else if (s.phase === 'trump') {
+        bubbles[s.dealer] = { html: '叫主…', tone: 'trump' };
+      } else if (s.phase === 'bury') {
+        bubbles[s.dealer] = { html: s.trumpSuit === null ? '叫主 无主' : `叫主 ${suitGlyphHTML(s.trumpSuit)}`, tone: 'trump' };
+      }
+      for (let p = 0; p < 4; p++) {
+        if (!bubbles[p]) continue;
+        const slot = $('play' + trickSlot(p));
+        slot.innerHTML = `<span class="bubble tone-${bubbles[p].tone}">${bubbles[p].html}</span>`;
       }
     }
     const ci = $('centerInfo');
@@ -316,7 +351,7 @@
         ci.textContent = `第 ${s.tricksPlayed + 1} 圈 · 已出 ${s.trick.plays.length}/4 · 轮到 ${nameOf(s.trick.turn)}`;
       }
     } else if (s.phase === 'handEnd') ci.textContent = '本局结束';
-    $('eventLine').textContent = s.lastEvent || '';
+    $('eventLine').innerHTML = colorizeSuits(s.lastEvent || '');
   }
 
   function renderControlPanel() {
@@ -360,8 +395,8 @@
         return;
       }
       const suitBtns = C.SUITS.map(su =>
-        `<button class="suit-btn ${su === 'H' || su === 'D' ? 'red' : ''}" data-act="trump" data-trump="${su}">` +
-        `${C.SUIT_NAMES[su]} ${({ S: '黑桃', H: '红桃', D: '方块', C: '梅花' })[su]}<span class="sub">中心5 ${C.SUIT_NAMES[su]}5</span></button>`
+        `<button class="suit-btn" data-act="trump" data-trump="${su}">` +
+        `<span class="suit-big suit-glyph suit-${su}">${C.SUIT_NAMES[su]}</span>${({ S: '黑桃', H: '红桃', D: '方块', C: '梅花' })[su]}<span class="sub">中心5 ${C.SUIT_NAMES[su]}5</span></button>`
       ).join('');
       controlPanel.innerHTML =
         `<div class="bid-info">你是庄家（叫 <b>${s.call}</b> 分），已拿 8 张底牌（共 33 张），请选择主牌花色</div>` +
@@ -437,7 +472,7 @@
       : '庄家赢最后一圈，未剿底';
     resultCard.innerHTML =
       `<div class="result-title ${titleCls}">${title}</div>` +
-      `<div class="result-sub">你是${humanIsDealer ? '庄家' : '闲家'} · ${humanWon ? '本局胜' : '本局负'} · 主 ${suitText(res.trumpSuit)}</div>` +
+      `<div class="result-sub">你是${humanIsDealer ? '庄家' : '闲家'} · ${humanWon ? '本局胜' : '本局负'} · 主 ${res.trumpSuit === null ? '无主' : suitGlyphHTML(res.trumpSuit)}</div>` +
       `<div class="result-rows">` +
         `<div class="row"><span>庄家</span><b>${esc(nameOf(res.dealer))} · 叫 ${res.call} 分</b></div>` +
         `<div class="row"><span>闲家赢圈</span><b>${trickPoints} 分</b></div>` +

@@ -82,6 +82,61 @@ assert.strictEqual(E.nextPlayer(1), 0);
 const gOrder = new E.Game({ rng: () => 0 });
 assert.deepStrictEqual(gOrder.state.bid.order, [0, 3, 2, 1], '叫分顺序应逆时针');
 
+// ---------- 出牌动作气泡分类 ----------
+{
+  const deckA = D.createDeck();
+  const take = (suit, rank, n = 1) => {
+    const out = deckA.filter(c => c.suit === suit && c.rank === rank).slice(0, n);
+    for (const c of out) { const i = deckA.indexOf(c); if (i >= 0) deckA.splice(i, 1); }
+    return out;
+  };
+  const g = new E.Game({ rng: () => 0 });
+  const H0 = [take('C', '3')[0], take('S', '3')[0]];
+  const H3 = [take('C', '4')[0], take('D', '3')[0]];
+  const H2 = [take('C', '5')[0], take('D', '4')[0]];
+  const H1 = [take('S', '4')[0], take('D', '6')[0]];
+  Object.assign(g.state, {
+    phase: 'playing', trumpSuit: 'H', dealer: 1,
+    hands: [H0, H1, H2, H3],
+    trick: { leader: 0, plays: [], turn: 0 },
+    tricksPlayed: 0, farmerScore: 0, farmerPointCards: [], lastTrick: null, bottom: take('D', '7')
+  });
+  let r = g.play(0, [H0[0].id]); assert.strictEqual(r.ok, true);
+  assert.strictEqual(g.state.trick.plays[0].msg, '出牌');
+  r = g.play(3, [H3[0].id]); assert.strictEqual(r.ok, true);
+  assert.strictEqual(g.state.trick.plays[1].msg, '跟牌');
+  r = g.play(2, [H2[0].id]); assert.strictEqual(r.ok, true);
+  assert.strictEqual(g.state.trick.plays[2].msg, '上分');
+  r = g.play(1, [H1[0].id]); assert.strictEqual(r.ok, true);
+  assert.strictEqual(g.state.lastTrick.plays[3].msg, '填了');
+}
+{
+  const deckB = D.createDeck();
+  const take = (suit, rank, n = 1) => {
+    const out = deckB.filter(c => c.suit === suit && c.rank === rank).slice(0, n);
+    for (const c of out) { const i = deckB.indexOf(c); if (i >= 0) deckB.splice(i, 1); }
+    return out;
+  };
+  const g = new E.Game({ rng: () => 0 });
+  const H0 = [take('C', '3')[0], take('S', '3')[0]];
+  const H3 = [take('H', '3')[0], take('D', '3')[0]];
+  const H2 = [take('H', '4')[0], take('D', '4')[0]];
+  const H1 = [take('S', '4')[0], take('D', '6')[0]];
+  Object.assign(g.state, {
+    phase: 'playing', trumpSuit: 'H', dealer: 1,
+    hands: [H0, H1, H2, H3],
+    trick: { leader: 0, plays: [], turn: 0 },
+    tricksPlayed: 0, farmerScore: 0, farmerPointCards: [], lastTrick: null, bottom: take('D', '7')
+  });
+  assert.strictEqual(g.play(0, [H0[0].id]).ok, true);
+  assert.strictEqual(g.play(3, [H3[0].id]).ok, true);
+  assert.strictEqual(g.state.trick.plays[1].msg, '毙了');
+  assert.strictEqual(g.play(2, [H2[0].id]).ok, true);
+  assert.strictEqual(g.state.trick.plays[2].msg, '盖毙');
+  assert.strictEqual(g.play(1, [H1[0].id]).ok, true);
+  assert.strictEqual(g.state.lastTrick.plays[3].msg, '填了');
+}
+
 // ---------- 循环叫分（多轮竞价） ----------
 {
   const g = new E.Game({ rng: () => 0 });

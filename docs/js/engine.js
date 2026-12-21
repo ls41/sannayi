@@ -722,10 +722,31 @@
       const hand = s.hands[player];
       const idMap = new Map(hand.map(c => [c.id, c]));
       const cards = cardIds.map(id => idMap.get(id));
+      // 聊天气泡动作分类：跟牌 / 上分 / 毙了 / 盖毙 / 填了 / 出牌 / 甩牌
+      let msg = '出牌', tone = 'lead';
+      if (s.trick.plays.length === 0) {
+        if (vr.playType === 'throw') { msg = '甩牌'; tone = 'lead'; }
+      } else {
+        const leadCards = s.trick.plays[0].cards;
+        const leadCat = cardCategory(leadCards[0], s.trumpSuit);
+        const ctx = followContext(hand, leadCards, s.trumpSuit);
+        const before = computeWinner(s.trick.plays, s.trumpSuit);
+        const after = computeWinner(s.trick.plays.concat([{ player, cards }]), s.trumpSuit);
+        const iNowBest = after.winner === player && after.index === s.trick.plays.length;
+        const allTrump = cards.every(c => cardCategory(c, s.trumpSuit) === 'T');
+        const isRuff = leadCat !== 'T' && ctx.kind === 'void' && allTrump && iNowBest;
+        const prevWasRuff = leadCat !== 'T' && before.index > 0 && before.cards &&
+          before.cards.every(c => cardCategory(c, s.trumpSuit) === 'T');
+        const pts = sumPoints(cards);
+        if (isRuff) { msg = prevWasRuff ? '盖毙' : '毙了'; tone = 'ruff'; }
+        else if (ctx.kind !== 'full') { msg = '填了'; tone = 'fill'; }
+        else if (pts > 0) { msg = '上分'; tone = 'points'; }
+        else { msg = '跟牌'; tone = 'follow'; }
+      }
       const set = new Set(cardIds);
       s.hands[player] = hand.filter(c => !set.has(c.id));
-      s.trick.plays.push({ player, cards, type: vr.playType, label: vr.label });
-      this.event(this.playerName(player) + ' 出 ' + vr.label + '：' + cards.map(D.cardLabel).join(' '));
+      s.trick.plays.push({ player, cards, type: vr.playType, label: vr.label, msg, tone });
+      this.event(this.playerName(player) + ' ' + msg + '（' + vr.label + '）：' + cards.map(D.cardLabel).join(' '));
       if (s.trick.plays.length === 4) {
         const winnerInfo = computeWinner(s.trick.plays, s.trumpSuit);
         const points = sumPoints(s.trick.plays.flatMap(p => p.cards));
