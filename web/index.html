@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0a241c">
+<title>三拿一 · 两副牌 3打1</title>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">三拿一 <span class="brand-sub">2副牌 · 3拿1</span></div>
+    <div class="top-actions">
+      <span id="handNo" class="hand-no">第 1 局</span>
+      <button id="btnRules" class="ghost-btn">规则</button>
+      <button id="btnNew" class="ghost-btn">新局</button>
+    </div>
+  </header>
+
+  <main class="table">
+    <div class="table-felt">
+      <div class="table-meta">
+        <div id="trumpBadge" class="meta-chip">主牌 —</div>
+        <div id="bidBadge" class="meta-chip">叫分 —</div>
+        <div id="targetBadge" class="meta-chip">过关线 —</div>
+        <div id="scoreBadge" class="meta-chip">闲家分 0</div>
+      </div>
+
+      <div class="seat seat-2" id="seat2"></div>
+      <div class="seat seat-1" id="seat1"></div>
+      <div class="seat seat-3" id="seat3"></div>
+
+      <div class="center-zone">
+        <div class="trick-play pos-2" id="play2"></div>
+        <div class="trick-play pos-1" id="play1"></div>
+        <div class="trick-play pos-3" id="play3"></div>
+        <div class="trick-play pos-0" id="play0"></div>
+        <div class="center-info" id="centerInfo"></div>
+        <div class="event-line" id="eventLine"></div>
+      </div>
+    </div>
+  </main>
+
+  <section class="player-zone">
+    <div class="player-head">
+      <div class="player-id">你 <span id="myRole" class="role-badge"></span></div>
+      <div class="my-meta"><span id="myMobility" class="mobility-chip"></span><span id="myWinStat"></span></div>
+    </div>
+    <div class="hand-wrap" id="handWrap">
+      <div class="hand" id="hand"></div>
+    </div>
+    <div class="control-panel" id="controlPanel"></div>
+  </section>
+
+  <div class="modal" id="rulesModal" aria-hidden="true">
+    <div class="modal-card rules-card">
+      <button class="modal-close" data-close="rulesModal">×</button>
+      <h2>三拿一 · 规则速查</h2>
+      <div class="rules-body">
+        <p><b>人数牌具</b>：4 人、2 副牌 108 张；每人 25 张，底牌 8 张。</p>
+        <p><b>每局喊分定庄</b>：从 85 起叫，每次至少 +5，可不叫；机动主只保下限（≤4 个保 85、5 个 95、6 个及以上每多 1 个 +10），没有机动主也可叫 85 抬轿子。最高叫分者当庄，其余三人为闲家。</p>
+        <p><b>机动主</b>：大小王 + 黑桃A + 所有 2，共 14 张；有主/无主都算主牌。</p>
+        <p><b>有主牌力</b>：中心5（主花色 5） &gt; 大王 &gt; 小王 &gt; 黑桃A（参谋） &gt; 正2（主花色 2） &gt; 副2（其他三门 2，等大） &gt; 主花色普通牌 &gt; 副牌。</p>
+        <p><b>无主</b>：没有中心5（5 变普通牌），只有机动主算主牌：大王 &gt; 小王 &gt; 黑桃A &gt; 所有 2（等大）。</p>
+        <p><b>流程</b>：叫分定庄 → 庄家拿 8 张底牌（33 张）→ 定主花色或无主 → 埋 8 张 → 庄家首攻。</p>
+        <p><b>拖拉机</b>：本局牌力顺序中相邻的对子即可连，主牌可跨花色/跨特殊对子（中心5对+大王对、正2对+副2对等）；副牌同花色内自然剩余点数相邻。特殊对子同槽不能重复。</p>
+        <p><b>跟牌</b>：同张数；有首出花色必须跟；不够全出后补齐；有对子必须跟对子，有同长度拖拉机必须跟拖拉机；甩牌按 拖拉机→对子→单张 尽量匹配。缺门可用主牌按相同结构毙牌。不能出的牌会变灰且不可选。</p>
+        <p><b>抓分</b>：5=5 分、10=10 分、K=10 分，共 200 分；闲家赢圈才计分。</p>
+        <p><b>剿底</b>：最后一圈闲家赢 → 底牌分 ×2 计入闲家总分；庄家赢则底牌分归庄。</p>
+        <p><b>过关</b>：闲家总分 S + 庄家叫分 C ≥ 205 → 闲家拿下；否则庄家守成。下一局重新发牌、重新叫分。</p>
+        <p><b>操作</b>：点击或手指滑过手牌可连选；灰色牌不可出；选好后点「出牌」。首出可选单张/对子/拖拉机/甩牌。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="resultModal" aria-hidden="true">
+    <div class="modal-card result-card" id="resultCard"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</div>
+
+<script src="js/constants.js"></script>
+<script src="js/deck.js"></script>
+<script src="js/patterns.js"></script>
+<script src="js/bidding.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/bot.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

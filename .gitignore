@@ -1,3 +1,4 @@
 node_modules/
-.DS_Store
+temp_shot_*.png
 *.log
+__pycache__/

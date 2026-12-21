@@ -1,0 +1,135 @@
+const assert = require('assert');
+const C = require('../src/constants');
+const D = require('../src/deck');
+const P = require('../src/patterns');
+const E = require('../src/engine');
+const Bot = require('../src/bot');
+
+const deck = D.createDeck();
+function pick(suit, rank, n = 2) {
+  return deck.filter(c => c.suit === suit && c.rank === rank).slice(0, n);
+}
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+// ---------- 拖拉机/首出 ----------
+const T = 'H';
+const c5pair = pick('H', '5'); // 中心5对
+const bjpair = pick('J', 'BJ');
+const sjpair = pick('J', 'SJ');
+const saPair = pick('S', 'A');
+const h2pair = pick('H', '2'); // 正2对
+const s2pair = pick('S', '2'); // 副2对
+let r = E.validateLead([], c5pair.concat(bjpair), T, []);
+assert.strictEqual(r.ok, true, '中心5对+大王对=拖拉机');
+assert.strictEqual(r.playType, 'tractor');
+r = E.validateLead([], h2pair.concat(s2pair), T, []);
+assert.strictEqual(r.ok, true, '正2对+副2对=拖拉机');
+
+// 甩牌校验：♣K + ♣Q♣Q，对手有 ♣A -> 不成立
+const throwCards = pick('C', 'K', 1).concat(pick('C', 'Q', 2));
+const oppWithA = pick('C', 'A', 1).concat(pick('D', '3', 4));
+r = E.validateLead([], throwCards, T, [oppWithA]);
+assert.strictEqual(r.ok, false, '甩牌被同花色更大单张管住应不成立');
+r = E.validateLead([], throwCards, T, [pick('D', '3', 5)]);
+assert.strictEqual(r.ok, true, '无人可管时甩牌成立');
+
+// ---------- 跟牌约束 ----------
+const leadPair = pick('S', '9'); // 副牌黑桃对子
+const followerHand = pick('S', '10').concat(pick('S', '8', 1), pick('S', '7', 1), pick('H', '3', 1), pick('C', '4', 1), pick('D', '6', 1));
+assert.strictEqual(E.followContext(followerHand, leadPair, T).kind, 'full');
+// 有对子必须跟对子
+let v = E.validateFollow(followerHand, leadPair, pick('S', '10'), T);
+assert.strictEqual(v.ok, true, '跟对子合法');
+v = E.validateFollow(followerHand, leadPair, [pick('S', '10')[0], pick('S', '8')[0]], T);
+assert.strictEqual(v.ok, false, '有对子不能拆成单张跟');
+
+// 部分花色：必须出完该花色再补
+const partialHand = [pick('S', '10')[0], pick('C', '4')[0], pick('C', '5')[0], pick('D', '6')[0]];
+const leadPair2 = pick('S', '9');
+const ctxP = E.followContext(partialHand, leadPair2, T);
+assert.strictEqual(ctxP.kind, 'partial');
+v = E.validateFollow(partialHand, leadPair2, [pick('C', '4')[0], pick('C', '5')[0]], T);
+assert.strictEqual(v.ok, false, '部分花色必须包含该花色唯一一张');
+v = E.validateFollow(partialHand, leadPair2, [partialHand[0], pick('C', '4')[0]], T);
+assert.strictEqual(v.ok, true);
+
+// 缺门：任意出，主牌同结构为毙牌
+const voidHand = pick('D', '10').concat(pick('C', '4'));
+v = E.validateFollow(voidHand, pick('S', '9', 1), [pick('D', '10')[0]], T);
+assert.strictEqual(v.ok, true);
+assert.strictEqual(v.label, '垫牌');
+const trumpHand = pick('H', '3', 1).concat(pick('C', '4', 1));
+v = E.validateFollow(trumpHand, pick('S', '9', 1), [trumpHand[0]], T);
+assert.strictEqual(v.ok, true);
+assert.strictEqual(v.label, '毙牌');
+
+// ---------- 一圈胜负 ----------
+const plays = [
+  { player: 0, cards: pick('S', 'K', 1) },              // 副牌 K
+  { player: 1, cards: pick('H', '3', 1) },              // 主牌 3 毙
+  { player: 2, cards: pick('H', '5', 1) },              // 中心5 毙
+  { player: 3, cards: pick('D', 'A', 1) }               // 其他副牌不能赢
+];
+let w = E.computeWinner(plays, T);
+assert.strictEqual(w.winner, 2, '中心5 最大');
+
+// ---------- 全流程 Bot 压测 ----------
+function playOneHand(seed) {
+  const rng = makeRng(seed);
+  const game = new E.Game({ rng });
+  let bidTurns = 0;
+  while (game.state.phase !== 'handEnd') {
+    const s = game.state;
+    if (s.phase === 'bidding') {
+      const p = s.bid.turn;
+      const amt = Bot.botBid(game, p, rng);
+      const res = game.bid(p, amt);
+      assert.strictEqual(res.ok, true, '叫分失败: ' + JSON.stringify(res));
+      bidTurns++;
+      continue;
+    }
+    if (s.phase === 'trump') {
+      const p = s.dealer;
+      const tt = Bot.chooseTrumpAndBury(game, p, rng);
+      let res = game.chooseTrump(p, tt.trumpSuit);
+      assert.strictEqual(res.ok, true, '定主失败: ' + JSON.stringify(res));
+      res = game.bury(p, tt.buryIds);
+      assert.strictEqual(res.ok, true, '埋底失败: ' + JSON.stringify(res));
+      assert.strictEqual(s.hands[p].length, 25);
+      assert.strictEqual(s.bottom.length, 8);
+      continue;
+    }
+    if (s.phase === 'playing') {
+      const p = s.trick.turn;
+      const ids = Bot.botPlay(game, p, rng);
+      assert(Array.isArray(ids) && ids.length > 0, 'bot 没有返回出牌: player=' + p + ' phase=' + s.phase);
+      const res = game.play(p, ids);
+      if (!res.ok) {
+        const hand = s.hands[p];
+        const lead = s.trick && s.trick.plays[0] ? s.trick.plays[0].cards.map(D.cardLabel) : null;
+        throw new Error('Bot 出牌非法: ' + JSON.stringify(res) + ' player=' + p + ' ids=' + ids + ' hand=' + hand.map(c => c.id + ':' + D.cardLabel(c)).join(',') + ' lead=' + JSON.stringify(lead));
+      }
+      continue;
+    }
+    throw new Error('未知阶段: ' + s.phase);
+  }
+  const res = game.state.result;
+  assert(res, '无结算结果');
+  assert.strictEqual(game.state.hands.every(h => h.length === 0), true, '所有手牌应出完');
+  assert(res.farmerScore >= 0);
+  return res;
+}
+
+let farmerWins = 0, dealerWins = 0, sumScores = 0;
+const N = 200;
+for (let i = 1; i <= N; i++) {
+  const res = playOneHand(1000 + i);
+  if (res.farmersWin) farmerWins++; else dealerWins++;
+  sumScores += res.farmerScore;
+}
+console.log('Bot 压测 ' + N + ' 局：闲家胜 ' + farmerWins + ' / 庄家胜 ' + dealerWins + '，平均闲家分 ' + (sumScores / N).toFixed(1));
+
+console.log('✅ engine.test.js 全部通过：拖拉机/甩牌/跟牌约束/一圈胜负/' + N + '局Bot模拟');

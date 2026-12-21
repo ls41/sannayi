@@ -56,3 +56,24 @@ node tests/patterns.test.js
 - v0.3.0 — 拖拉机改为本局牌力顺序相邻对子（2026-12-21）
 - v0.2.0 — 改为叫分定庄 + 中心5/机动主牌力体系（2026-12-21）
 - v0.1.0 — 初始规则与工程骨架
+
+
+## 网页版（1 人类 + 3 Bot）
+
+- 入口：`web/index.html`（竖屏手机适配，手牌堆叠，滑动连选，不可出牌灰色禁用）
+- 构建发布：`./build_pages.sh` 生成 `docs/`
+- 本地预览：`cd docs && python3 -m http.server 8099` → http://127.0.0.1:8099/
+- 在线地址：https://ls41.github.io/sannayi/
+
+### 文件
+- `web/index.html` / `style.css` / `app.js`：竖屏前端
+- `src/engine.js`：完整流程引擎（叫分→定主→埋底→出牌→结算）
+- `src/bot.js`：Bot 叫分 / 定主埋底 / 出牌策略
+- `src/patterns.js`：牌型与拖拉机判定
+- `src/bidding.js`：叫分下限与过关线
+- `tests/`：Node 自测 + 200 局 Bot 压测
+
+### 操作
+- 叫分：− / + 按 5 分步进，或“不叫”。
+- 定主：点花色或“无主”；埋底：点/滑选 8 张后确认。
+- 出牌：单击或按住横向滑动选牌；灰色牌为当前不可选；可“提示”自动选一手合法牌。
