@@ -66,11 +66,18 @@ button { font: inherit; cursor: pointer; border: none; }
 /* 顶部：仅分牌 花色+字母数字，一行 */
 .captured-row {
   position: absolute; top: 6px; left: 10px; right: 10px; height: 17px;
-  display: flex; align-items: center; justify-content: center; gap: 3px;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
   white-space: nowrap; overflow: hidden; z-index: 5; pointer-events: none;
 }
-.cap-token { font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: -.3px; color: #f2ecd9; }
+.cap-total {
+  flex: 0 0 auto; font-size: 10px; font-weight: 800; line-height: 1.15; color: #ffe4a0;
+  background: rgba(0,0,0,.3); border: 1px solid rgba(231,195,90,.25);
+  border-radius: 999px; padding: 1px 6px;
+}
+.cap-tokens { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.cap-token { font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: -.3px; color: #f2ecd9; }
 .cap-token.red { color: #ff8c7b; }
+.cap-token.suit-start { margin-left: 4px; }
 
 /* 座位：小方块，仅名字 + 庄 + 缺 */
 .seat {
@@ -194,19 +201,19 @@ button { font: inherit; cursor: pointer; border: none; }
 .hand .card:first-child { margin-left: 0; }
 .card.red { color: var(--red); }
 .card .corner {
-  position: absolute; left: 3px; top: 3px; width: 16px;
+  position: absolute; left: 1px; top: 1px; width: 19px;
   display: flex; flex-direction: column; align-items: center;
-  line-height: 1; font-weight: 800;
+  line-height: .95; font-weight: 900;
 }
-.card .corner .rank { font-size: 12px; letter-spacing: -.4px; }
-.card .corner .rank.ten { font-size: 10px; letter-spacing: -1px; }
-.card .corner .suit { font-size: 12px; margin-top: 1px; }
+.card .corner .rank { font-size: 15px; letter-spacing: -.6px; }
+.card .corner .rank.ten { font-size: 12px; letter-spacing: -1.1px; }
+.card .corner .suit { font-size: 15px; margin-top: 0; }
 .card .center-suit {
   position: absolute; right: 4px; bottom: 3px;
   font-size: 26px; opacity: .13; line-height: 1;
 }
-.card.joker .corner .rank { font-size: 10px; }
-.card.joker .corner .suit { font-size: 10px; }
+.card.joker .corner .rank { font-size: 12px; }
+.card.joker .corner .suit { font-size: 12px; }
 .card.joker.big { color: #b12820; }
 .card.joker.small { color: #1f1f1f; }
 .card.trump { border-color: #d7b24e; }
@@ -214,7 +221,6 @@ button { font: inherit; cursor: pointer; border: none; }
 .card.selected {
   transform: translateY(-20px);
   z-index: 50;
-  pointer-events: none;
   box-shadow: 0 0 0 2px #ffd166, 0 7px 14px rgba(0,0,0,.5);
 }
 .card.disabled { opacity: .28; filter: grayscale(.55); }
@@ -405,8 +411,11 @@ button { font: inherit; cursor: pointer; border: none; }
 
   .table { padding: 0 7px 2px; }
   .table-felt { border-radius: 16px; }
-  .captured-row { top: 4px; height: 15px; gap: 2px; }
-  .cap-token { font-size: 9.5px; }
+  .captured-row { top: 3px; height: 16px; gap: 4px; }
+  .cap-total { font-size: 9px; padding: 0 5px; }
+  .cap-tokens { gap: 1px; }
+  .cap-token { font-size: 10px; }
+  .cap-token.suit-start { margin-left: 3px; }
 
   .seat { width: 60px; min-height: 22px; padding: 2px 4px; font-size: 10px; border-radius: 8px; }
   .seat-2 { top: 22px; }
@@ -440,10 +449,10 @@ button { font: inherit; cursor: pointer; border: none; }
   .hand-wrap { height: 84px; padding: 0 2px; }
   .hand { padding-top: 12px; }
   .card { border-radius: 5px; }
-  .card .corner { left: 2px; top: 2px; width: 14px; }
-  .card .corner .rank { font-size: 11px; }
-  .card .corner .rank.ten { font-size: 9px; letter-spacing: -.8px; }
-  .card .corner .suit { font-size: 11px; }
+  .card .corner { left: 1px; top: 1px; width: 19px; }
+  .card .corner .rank { font-size: 15px; letter-spacing: -.6px; }
+  .card .corner .rank.ten { font-size: 12px; letter-spacing: -1.1px; }
+  .card .corner .suit { font-size: 15px; margin-top: 0; }
   .card .center-suit { font-size: 22px; right: 3px; bottom: 2px; }
   .card.selected { transform: translateY(-13px); }
 

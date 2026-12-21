@@ -198,14 +198,36 @@
     return !!(h && h.length > 0 && !h.some(c => D.isTrump(c, s.trumpSuit)));
   }
 
+  function sortCapturedCards(cards) {
+    // 花色顺序：♠ ♥ ♦ ♣（与 C.SUITS 一致）；同花色内按点数从高到低：K → 10 → 5
+    const suitOrder = { S: 0, H: 1, D: 2, C: 3 };
+    const rankOrder = { K: 0, '10': 1, '5': 2 };
+    return cards.slice().sort((a, b) => {
+      const sa = suitOrder[a.suit] ?? 9, sb = suitOrder[b.suit] ?? 9;
+      if (sa !== sb) return sa - sb;
+      const ra = rankOrder[a.rank] ?? 9, rb = rankOrder[b.rank] ?? 9;
+      if (ra !== rb) return ra - rb;
+      return 0;
+    });
+  }
   function renderCaptured(s) {
     const el = $('capturedRow');
+    const totalEl = $('capTotal');
+    const tokensEl = $('capTokens');
     const cards = (s && s.farmerPointCards) ? s.farmerPointCards : [];
-    el.innerHTML = cards.map(c => {
-      const red = c.suit === 'H' || c.suit === 'D';
-      return `<span class="cap-token${red ? ' red' : ''}">${C.SUIT_NAMES[c.suit]}${c.rank}</span>`;
-    }).join('');
-    el.title = '闲家已吃到的分牌' + (s && s.farmerScore != null ? '：' + s.farmerScore + ' 分' : '');
+    const sorted = sortCapturedCards(cards);
+    const score = (s && s.farmerScore != null) ? s.farmerScore : 0;
+    if (totalEl) totalEl.textContent = `闲家 ${score} 分`;
+    if (tokensEl) {
+      let prevSuit = null;
+      tokensEl.innerHTML = sorted.map(c => {
+        const red = c.suit === 'H' || c.suit === 'D';
+        const start = (prevSuit !== null && prevSuit !== c.suit) ? ' suit-start' : '';
+        prevSuit = c.suit;
+        return `<span class="cap-token${red ? ' red' : ''}${start}">${C.SUIT_NAMES[c.suit]}${c.rank}</span>`;
+      }).join('');
+    }
+    el.title = '闲家已吃到的分牌：' + score + ' 分';
   }
 
   function renderMeta() {
@@ -1018,10 +1040,18 @@
     }
   });
 
-  // 滑动/点击选牌
+  // 滑动/点击选牌：按坐标从后往前找牌，避免选中抬起牌挡住下一张/无法二次点击取消
+  function cardAtPoint(x, y) {
+    const els = handEl.querySelectorAll('.card');
+    for (let i = els.length - 1; i >= 0; i--) {
+      const r = els[i].getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return els[i];
+    }
+    return null;
+  }
   handWrap.addEventListener('pointerdown', (e) => {
     if (!isHumanInteractive()) return;
-    const cardEl = e.target.closest('.card');
+    const cardEl = cardAtPoint(e.clientX, e.clientY);
     if (!cardEl) return;
     const id = Number(cardEl.dataset.id);
     if (selected.has(id)) {
@@ -1035,9 +1065,8 @@
   });
   handWrap.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.pointerId) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    const cardEl = el && el.closest ? el.closest('.card') : null;
-    if (!cardEl || !handWrap.contains(cardEl)) return;
+    const cardEl = cardAtPoint(e.clientX, e.clientY);
+    if (!cardEl) return;
     const id = Number(cardEl.dataset.id);
     if (drag.visited.has(id)) return;
     drag.visited.add(id);
