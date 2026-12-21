@@ -1,0 +1,10 @@
+{
+  "name": "sannayi",
+  "version": "0.1.0",
+  "description": "三拿一：两副牌 3v1 升级系扑克",
+  "private": true,
+  "scripts": {
+    "test": "node tests/deck.test.js"
+  },
+  "license": "UNLICENSED"
+}
